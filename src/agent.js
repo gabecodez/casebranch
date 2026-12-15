@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs'
-import { isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { decodeDraft } from './decisions.js'
 import { gitPatch, gitText, output, run, temporaryDirectory, withWorktree } from './process.js'
@@ -33,19 +33,54 @@ export function propose({ cwd, request, codex }) {
 }
 
 export function editWithCodex({ checkout, modulePath, contract, codex = 'codex' }) {
-  codexExec(codex, checkout, 'workspace-write', [], [
-    'Implement the chosen behavior under the current detached checkout.',
-    'The harness independently imports the requested JS module and calls its named export solve(input).',
-    'Expose a JSON-in/JSON-out adapter if the feature already has a different entry point.',
-    'Preserve behavior outside this decision. Leave edits in the worktree and do not commit or push.',
-    JSON.stringify({ modulePath, request: contract.request, selections: contract.selections,
-      examples: contract.cases.map(({ input, expected }) => ({ input, expected })) }, null, 2),
-  ].join('\n'))
+  return temporaryDirectory('casebranch-implementation-', directory => {
+    const response = join(directory, 'response.json')
+    const specification = fileURLToPath(new URL('./implementation-schema.json', import.meta.url))
+    const full = resolve(checkout, modulePath)
+    let currentSource = null
+    let existing = full
+    while (true) {
+      try {
+        const stat = lstatSync(existing)
+        const location = relative(realpathSync(checkout), realpathSync(existing))
+        if (isAbsolute(location) || location === '..' || location.startsWith('..' + sep) ||
+            stat.isSymbolicLink() || (existing === full ? !stat.isFile() : !stat.isDirectory())) {
+          throw new Error('Module must be a regular file inside the checkout.')
+        }
+        if (existing === full) {
+          const bytes = readFileSync(moduleIn(checkout, modulePath))
+          if (bytes.length > 40_000 || bytes.includes(0)) throw new Error('Module must be UTF-8 text under 40 KB.')
+          currentSource = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+        }
+        break
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error
+        existing = dirname(existing)
+      }
+    }
+    codexExec(codex, checkout, 'read-only',
+      ['--output-schema', specification, '--output-last-message', response], [
+        'Draft the complete JavaScript module for this selected behavior. No tools are needed.',
+        'The harness independently imports the module and calls its named export solve(input).',
+        'Preserve existing unrelated behavior when currentSource is present.',
+        'Return plain source code for this single module in the source field.',
+        JSON.stringify({ modulePath, currentSource, request: contract.request, selections: contract.selections,
+          examples: contract.cases.map(({ input, expected }) => ({ input, expected })) }, null, 2),
+      ].join('\n'))
+    const { source } = JSON.parse(readFileSync(response, 'utf8'))
+    if (typeof source !== 'string' || Buffer.byteLength(source) > 60_000 || source.includes('\0')) {
+      throw new Error('Expected a UTF-8 module under 60 KB.')
+    }
+    mkdirSync(dirname(full), { recursive: true })
+    writeFileSync(full, source)
+  })
 }
+
+
 
 export function build({ repo, contract, modulePath, edit = editWithCodex }) {
   const rel = relative(repo, resolve(repo, modulePath))
-  if (isAbsolute(modulePath) || isAbsolute(rel) || !rel || rel === '..' || rel.startsWith('..' + sep)) {
+  if (isAbsolute(modulePath) || isAbsolute(rel) || !rel || rel === '..' || rel.startsWith('..' + sep) || rel.split(sep).some(part => part.toLowerCase() === '.git')) {
     throw new Error('Module must be inside the repository.')
   }
   const base = gitText(repo, 'rev-parse', 'HEAD')
