@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "request": "Return the final price in whole cents after applying a percentage discount.",
+  "decisions": [
+    {
+      "id": "fractional-cent",
+      "question": "How should a fractional final price be rounded?",
+      "options": [
+        { "id": "nearest", "label": "Round to the nearest cent, with half cents rounded up." },
+        { "id": "floor", "label": "Round down to the whole cent for the customer." }
+      ],
+      "examples": [
+        { "input": { "cents": 1001, "percentOff": 25 }, "outputs": { "nearest": 751, "floor": 750 } },
+        { "input": { "cents": 1002, "percentOff": 25 }, "outputs": { "nearest": 752, "floor": 751 } },
+        { "input": { "cents": 1000, "percentOff": 25 }, "outputs": { "nearest": 750, "floor": 750 } }
+      ]
+    }
+  ]
+}

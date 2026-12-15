@@ -1,0 +1,49 @@
+{
+  "type": "object",
+  "properties": {
+    "request": { "type": "string" },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "question": { "type": "string" },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": { "id": { "type": "string" }, "label": { "type": "string" } },
+              "required": ["id", "label"],
+              "additionalProperties": false
+            }
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "inputJson": { "type": "string" },
+                "outputs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": { "option": { "type": "string" }, "outputJson": { "type": "string" } },
+                    "required": ["option", "outputJson"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["inputJson", "outputs"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["id", "question", "options", "examples"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["request", "decisions"],
+  "additionalProperties": false
+}
