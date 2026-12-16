@@ -44,3 +44,7 @@ Replace the example choice with the actual IDs printed by `preview`. Pass one `-
 - Exit codes are `0` for success, `1` for invalid input or an operational error, and `2` for an unverified build or any mismatch. Use `--json` for structured proposal and choice output. Verification and build always emit JSON.
 
 This is a local prototype for trusted JavaScript projects. Worktrees and child processes do not isolate untrusted code. Checks cover the selected examples, so keep your project's usual tests.
+
+## License
+
+[MIT](LICENSE).

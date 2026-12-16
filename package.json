@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "A coding harness that turns a developer's choice between competing examples into executable acceptance checks.",
   "type": "module",
+  "license": "MIT",
   "bin": { "casebranch": "./bin/casebranch.js" },
   "engines": { "node": ">=22" },
   "scripts": { "test": "node --test", "demo": "node examples/demo.js" },
